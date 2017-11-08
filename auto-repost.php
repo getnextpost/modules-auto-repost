@@ -286,9 +286,12 @@ function addCronTask()
             $Instagram = \InstagramController::login($Account);
         } catch (\Exception $e) {
             // Couldn't login into the account
+            $Account->refresh();
 
-            // Deactivate schedule
-            $sc->set("is_active", 0)->save();
+            if ($Account->get("login_required")) {
+                // Deactivate schedule
+                $sc->set("is_active", 0)->save();
+            }
 
             // Log data
             $Log->set("data", $e->getMessage())
