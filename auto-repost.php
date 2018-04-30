@@ -326,10 +326,20 @@ function addCronTask()
         // Find feed item to repost
         $feed_item = null;
 
+        // Generate a random rank token.
+        $rank_token = \InstagramAPI\Signatures::generateUUID();
+
         
         if ($target->type == "hashtag") {
+            $hashtag = str_replace("#", "", trim($target->id));
+            if (!$hashtag) {
+                continue;
+            }
+
             try {
-                $feed = $Instagram->hashtag->getFeed(str_replace("#", "", $target->id));
+                $feed = $Instagram->hashtag->getFeed(
+                    $hashtag,
+                    $rank_token);
             } catch (\Exception $e) {
                 // Couldn't get instagram feed related to the hashtag
 
@@ -338,77 +348,77 @@ function addCronTask()
                 continue;
             }
 
-            $items = array_merge($feed->ranked_items, $feed->items);
+            $items = array_merge($feed->getRankedItems(), $feed->getItems());
             shuffle($items);
 
 
-            if (isset($items[0]->id)) {
-                foreach ($items as $item) {
-                    if (empty($item->id)) {
-                        // Invalid
-                        continue;
-                    }
-
-                    if (!in_array($item->media_type, $acceptable_media_types)) {
-                        // No permission
-                        continue;
-                    }
-
-                    if ($item->media_type == 2 && !$video_processing) {
-                        // Video processing is not possible now,
-                        // FFMPEG is not configured
-                        continue;
-                    }
-
-                    if ($item->media_type == 8) {
-                        $medias = $item->carousel_media;
-                        foreach ($medias as $media) {
-                            if ($media->media_type == 1 && empty($permissions->album_photo)) {
-                                // No permission for photos in album
-                                $is_invalid = true;
-                                break;       
-                            }
-
-                            if ($media->media_type == 2 && empty($permissions->album_video)) {
-                                // No permission for videos in album
-                                $is_invalid = true;
-                                break;       
-                            }
-
-                            if ($media->media_type == 2 && !$video_processing) {
-                                // Video processing is not possible now,
-                                // FFMPEG is not configured
-                                $is_invalid = true;
-                                break;       
-                            }
-                        }
-
-                        if (!empty($is_invalid)) {
-                            continue;
-                        }
-                    }
-
-
-                    $_log = new LogModel([
-                        "user_id" => $User->get("id"),
-                        "account_id" => $Account->get("id"),
-                        "media_code" => $item->code,
-                        "status" => "success"
-                    ]);
-
-                    if ($_log->isAvailable()) {
-                        // Already reposted this feed
-                        continue;
-                    }
-
-                    // Found the media to comment
-                    $feed_item = $item;
-                    break;
+            foreach ($items as $item) {
+                if (!$item->getId()) {
+                    // Invalid
+                    continue;
                 }
+
+                if (!in_array($item->getMediaType(), $acceptable_media_types)) {
+                    // No permission
+                    continue;
+                }
+
+                if ($item->getMediaType() == 2 && !$video_processing) {
+                    // Video processing is not possible now,
+                    // FFMPEG is not configured
+                    continue;
+                }
+
+                if ($item->getMediaType() == 8) {
+                    $medias = $item->getCarouselMedia();
+                    foreach ($medias as $media) {
+                        if ($media->getMediaType() == 1 && empty($permissions->album_photo)) {
+                            // No permission for photos in album
+                            $is_invalid = true;
+                            break;       
+                        }
+
+                        if ($media->getMediaType() == 2 && empty($permissions->album_video)) {
+                            // No permission for videos in album
+                            $is_invalid = true;
+                            break;       
+                        }
+
+                        if ($media->getMediaType() == 2 && !$video_processing) {
+                            // Video processing is not possible now,
+                            // FFMPEG is not configured
+                            $is_invalid = true;
+                            break;       
+                        }
+                    }
+
+                    if (!empty($is_invalid)) {
+                        continue;
+                    }
+                }
+
+
+                $_log = new LogModel([
+                    "user_id" => $User->get("id"),
+                    "account_id" => $Account->get("id"),
+                    "media_code" => $item->getCode(),
+                    "status" => "success"
+                ]);
+
+                if ($_log->isAvailable()) {
+                    // Already reposted this feed
+                    continue;
+                }
+
+                // Found the media to comment
+                $feed_item = $item;
+                break;
             }
         } else if ($target->type == "location") {
             try {
-                $feed = $Instagram->location->getFeed($target->id);
+                $feed = $Instagram->location->getFeed(
+                    $target->id, 
+                    $rank_token);
             } catch (\Exception $e) {
                 // Couldn't get instagram feed related to the location id
 
@@ -417,72 +427,70 @@ function addCronTask()
                 continue;
             }
 
-            $items = $feed->items;
+            $items = $feed->getItems();
             shuffle($items);
 
-            if (isset($items[0]->id)) {
-                foreach ($items as $item) {
-                    if (empty($item->id)) {
-                        // Invalid
-                        continue;
-                    }
-
-                    if (!in_array($item->media_type, $acceptable_media_types)) {
-                        // No permission
-                        continue;
-                    }
-
-                    if ($item->media_type == 2 && !$video_processing) {
-                        // Video processing is not possible now,
-                        // FFMPEG is not configured
-                        continue;
-                    }
-
-                    if ($item->media_type == 8) {
-                        $medias = $item->carousel_media;
-                        foreach ($medias as $media) {
-                            if ($media->media_type == 1 && empty($permissions->album_photo)) {
-                                // No permission for photos in album
-                                $is_invalid = true;
-                                break;       
-                            }
-
-                            if ($media->media_type == 2 && empty($permissions->album_video)) {
-                                // No permission for videos in album
-                                $is_invalid = true;
-                                break;       
-                            }
-
-                            if ($media->media_type == 2 && !$video_processing) {
-                                // Video processing is not possible now,
-                                // FFMPEG is not configured
-                                $is_invalid = true;
-                                break;       
-                            }
-                        }
-
-                        if (!empty($is_invalid)) {
-                            continue;
-                        }
-                    }
-
-
-                    $_log = new LogModel([
-                        "user_id" => $User->get("id"),
-                        "account_id" => $Account->get("id"),
-                        "media_code" => $item->code,
-                        "status" => "success"
-                    ]);
-
-                    if ($_log->isAvailable()) {
-                        // Already reposted this feed
-                        continue;
-                    }
-
-                    // Found the media to comment
-                    $feed_item = $item;
-                    break;
+            foreach ($items as $item) {
+                if (!$item->getId()) {
+                    // Invalid
+                    continue;
                 }
+
+                if (!in_array($item->getMediaType(), $acceptable_media_types)) {
+                    // No permission
+                    continue;
+                }
+
+                if ($item->getMediaType() == 2 && !$video_processing) {
+                    // Video processing is not possible now,
+                    // FFMPEG is not configured
+                    continue;
+                }
+
+                if ($item->getMediaType() == 8) {
+                    $medias = $item->getCarouselMedia();
+                    foreach ($medias as $media) {
+                        if ($media->getMediaType() == 1 && empty($permissions->album_photo)) {
+                            // No permission for photos in album
+                            $is_invalid = true;
+                            break;       
+                        }
+
+                        if ($media->getMediaType() == 2 && empty($permissions->album_video)) {
+                            // No permission for videos in album
+                            $is_invalid = true;
+                            break;       
+                        }
+
+                        if ($media->getMediaType() == 2 && !$video_processing) {
+                            // Video processing is not possible now,
+                            // FFMPEG is not configured
+                            $is_invalid = true;
+                            break;       
+                        }
+                    }
+
+                    if (!empty($is_invalid)) {
+                        continue;
+                    }
+                }
+
+
+                $_log = new LogModel([
+                    "user_id" => $User->get("id"),
+                    "account_id" => $Account->get("id"),
+                    "media_code" => $item->getCode(),
+                    "status" => "success"
+                ]);
+
+                if ($_log->isAvailable()) {
+                    // Already reposted this feed
+                    continue;
+                }
+
+                // Found the media to comment
+                $feed_item = $item;
+                break;
             }
         } else if ($target->type == "people") {
             try {
@@ -495,72 +503,70 @@ function addCronTask()
                 continue;
             }
 
-            $items = $feed->items;
+            $items = $feed->getItems();
             shuffle($items);
 
-            if (isset($items[0]->id)) {
-                foreach ($items as $item) {
-                    if (empty($item->id)) {
-                        // Invalid
-                        continue;
-                    }
-
-                    if (!in_array($item->media_type, $acceptable_media_types)) {
-                        // No permission
-                        continue;
-                    }
-
-                    if ($item->media_type == 2 && !$video_processing) {
-                        // Video processing is not possible now,
-                        // FFMPEG is not configured
-                        continue;
-                    }
-
-                    if ($item->media_type == 8) {
-                        $medias = $item->carousel_media;
-                        foreach ($medias as $media) {
-                            if ($media->media_type == 1 && empty($permissions->album_photo)) {
-                                // No permission for photos in album
-                                $is_invalid = true;
-                                break;       
-                            }
-
-                            if ($media->media_type == 2 && empty($permissions->album_video)) {
-                                // No permission for videos in album
-                                $is_invalid = true;
-                                break;       
-                            }
-
-                            if ($media->media_type == 2 && !$video_processing) {
-                                // Video processing is not possible now,
-                                // FFMPEG is not configured
-                                $is_invalid = true;
-                                break;       
-                            }
-                        }
-
-                        if (!empty($is_invalid)) {
-                            continue;
-                        }
-                    }
-
-
-                    $_log = new LogModel([
-                        "user_id" => $User->get("id"),
-                        "account_id" => $Account->get("id"),
-                        "media_code" => $item->code,
-                        "status" => "success"
-                    ]);
-
-                    if ($_log->isAvailable()) {
-                        // Already reposted this feed
-                        continue;
-                    }
-
-                    // Found the media to comment
-                    $feed_item = $item;
-                    break;
+            foreach ($items as $item) {
+                if (!$item->getId()) {
+                    // Invalid
+                    continue;
                 }
+
+                if (!in_array($item->getMediaType(), $acceptable_media_types)) {
+                    // No permission
+                    continue;
+                }
+
+                if ($item->getMediaType() == 2 && !$video_processing) {
+                    // Video processing is not possible now,
+                    // FFMPEG is not configured
+                    continue;
+                }
+
+                if ($item->getMediaType() == 8) {
+                    $medias = $item->getCarouselMedia();
+                    foreach ($medias as $media) {
+                        if ($media->getMediaType() == 1 && empty($permissions->album_photo)) {
+                            // No permission for photos in album
+                            $is_invalid = true;
+                            break;       
+                        }
+
+                        if ($media->getMediaType() == 2 && empty($permissions->album_video)) {
+                            // No permission for videos in album
+                            $is_invalid = true;
+                            break;       
+                        }
+
+                        if ($media->getMediaType() == 2 && !$video_processing) {
+                            // Video processing is not possible now,
+                            // FFMPEG is not configured
+                            $is_invalid = true;
+                            break;       
+                        }
+                    }
+
+                    if (!empty($is_invalid)) {
+                        continue;
+                    }
+                }
+
+
+                $_log = new LogModel([
+                    "user_id" => $User->get("id"),
+                    "account_id" => $Account->get("id"),
+                    "media_code" => $item->getCode(),
+                    "status" => "success"
+                ]);
+
+                if ($_log->isAvailable()) {
+                    // Already reposted this feed
+                    continue;
+                }
+
+                // Found the media to comment
+                $feed_item = $item;
+                break;
             }
         }
 
@@ -572,16 +578,19 @@ function addCronTask()
 
         // Download the media
         $media = [];
-        if ($feed_item->media_type == 1 && !empty($feed_item->image_versions2->candidates[0]->url)) {
-            $media[] = $feed_item->image_versions2->candidates[0]->url;
-        } else if ($feed_item->media_type == 2 && !empty($feed_item->video_versions[0]->url)) {
-            $media[] = $feed_item->video_versions[0]->url;
-        } else if ($feed_item->media_type == 8) {
-            foreach ($feed_item->carousel_media as $m) {
-                if ($m->media_type == 1 && !empty($m->image_versions2->candidates[0]->url)) {
-                    $media[] = $m->image_versions2->candidates[0]->url;
-                } else if ($m->media_type == 2 && !empty($m->video_versions[0]->url)) {
-                    $media[] = $m->video_versions[0]->url;
+        if ($feed_item->getMediaType() == 1 && $feed_item->getImageVersions2()->getCandidates()[0]->getUrl()) {
+            $media[] = $feed_item->getImageVersions2()->getCandidates()[0]->getUrl();
+
+        } else if ($feed_item->getMediaType() == 2 && $feed_item->getVideoVersions()[0]->getUrl()) {
+            $media[] = $feed_item->getVideoVersions()[0]->getUrl();
+
+        } else if ($feed_item->getMediaType() == 8) {
+            foreach ($feed_item->getCarouselMedia() as $m) {
+                if ($m->getMediaType() == 1 && $m->getImageVersions2()->getCandidates()[0]->getUrl()) {
+                    $media[] = $m->getImageVersions2()->getCandidates()[0]->getUrl();
+
+                } else if ($m->getMediaType() == 2 && $m->getVideoVersions()[0]->getUrl()) {
+                    $media[] = $m->getVideoVersions()[0]->getUrl();
                 }
             }
         }
@@ -608,8 +617,8 @@ function addCronTask()
         }
 
         $caption = "";
-        if (!empty($feed_item->caption->text)) {
-            $caption = $feed_item->caption->text;
+        if ($feed_item->getCaption()->getText()) {
+            $caption = $feed_item->getCaption()->getText();
         }
 
 
@@ -646,38 +655,38 @@ function addCronTask()
         // Reposted media succesfully
         // Save log
         $thumb = null;
-        if (isset($feed_item->image_versions2->candidates[0]->url)) {
-            $thumb = $feed_item->image_versions2->candidates[0]->url;
-        } else if ($feed_item->carousel_media[0]->image_versions2->candidates[0]->url) {
-            $thumb = $feed_item->carousel_media[0]->image_versions2->candidates[0]->url;
+        if (null !== $feed_item->getImageVersions2()) {
+            $thumb = $feed_item->getImageVersions2()->getCandidates()[0]->getUrl();
+        } else if (null !== $feed_item->getCarouselMedia()) {
+            $thumb = $feed_item->getCarouselMedia()[0]->getImageVersions2()->getCandidates()[0]->getUrl();
         }
 
         $data = [
             "trigger" => $target,
             "grabbed" => [
-                "media_id" => $feed_item->id,
-                "code" => $feed_item->code,
-                "media_type" => $feed_item->media_type,
+                "media_id" => $feed_item->getId(),
+                "code" => $feed_item->getCode(),
+                "media_type" => $feed_item->getMediaType(),
                 "media_thumb" => $thumb
             ],
             "reposted" => [
-                "upload_id" => !empty($res->upload_id) ? $res->upload_id : "",
-                "media_pk" => !empty($res->media->pk) ? $res->media->pk : "",
-                "media_id" => !empty($res->media->id) ? $res->media->id : "",
-                "code" => !empty($res->media->code) ? $res->media->code : ""
+                "upload_id" => $res->isOk() ? $res->getUploadId() : "",
+                "media_pk" => $res->isOk() ? $res->getMedia()->getPk() : "",
+                "media_id" => $res->isOk() ? $res->getMedia()->getId() : "",
+                "code" => $res->isOk() ? $res->getMedia()->getCode() : ""
             ]
         ];
 
         $remove_date = date("Y-m-d H:i:s", time() + $sc->get("remove_delay"));
         
-        $Log->set("status", isset($res->status) && $res->status == "ok" ?  "success" : "error")
+        $Log->set("status", $res->isOk() ?  "success" : "error")
             ->set("data", json_encode($data))
-            ->set("media_code", $feed_item->code) // This is the grabbed media code, not reposted media code. 
+            ->set("media_code", $feed_item->getCode()) // This is the grabbed media code, not reposted media code. 
                                                   // Useful for not reposting the same post over the time
             ->set("remove_date", $remove_date)
             ->save();
 
-        if ($res->status == "ok" && $sc->get("remove_delay") > 0 && !empty($res->media->id)) {
+        if ($res->isOk() && $sc->get("remove_delay") > 0 && $res->getMedia()->getId()) {
             // Add remove task
             require_once __DIR__."/models/RemoveScheduleModel.php";
             $RemoveSchedule = new RemoveScheduleModel;
@@ -802,7 +811,7 @@ function addCronTaskRemove()
             continue;
         }
 
-        if ($res->status != "ok" || empty($res->did_delete)) {
+        if (!$res->isOk() || !$res->getDidDelete()) {
             // Couldn't remove the media (might be removed already manually)
             // Remove the schedule
             $sc->delete();  

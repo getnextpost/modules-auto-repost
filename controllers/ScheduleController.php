@@ -102,39 +102,39 @@ class ScheduleController extends \Controller
         try {
             if ($type == "hashtag") {
                 $search_result = $Instagram->hashtag->search($query);
-                if (isset($search_result->results)) {
-                    foreach ($search_result->results as $r) {
+                if ($search_result->isOk()) {
+                    foreach ($search_result->getResults() as $r) {
                         $this->resp->items[] = [
-                            "value" => $r->name,
+                            "value" => $r->getName(),
                             "data" => [
-                                "sub" => n__("%s public post", "%s public posts", $r->media_count, $r->media_count),
-                                "id" => str_replace("#", "", $r->name)
+                                "sub" => n__("%s public post", "%s public posts", $r->getMediaCount(), $r->getMediaCount()),
+                                "id" => str_replace("#", "", $r->getName())
                             ]
                         ];
                     }
                 }
             } else if ($type == "location") {
-                $search_result = $Instagram->location->searchFacebook($query);
-                if (isset($search_result->items)) {
-                    foreach ($search_result->items as $r) {
+                $search_result = $Instagram->location->findPlaces($query);
+                if ($search_result->isOk()) {
+                    foreach ($search_result->getItems() as $r) {
                         $this->resp->items[] = [
-                            "value" => $r->location->name,
+                            "value" => $r->getLocation()->getName(),
                             "data" => [
                                 "sub" => false,
-                                "id" => $r->location->facebook_places_id
+                                "id" => $r->getLocation()->getFacebookPlacesId()
                             ]
                         ];
                     }
                 }
             } else if ($type == "people") {
                 $search_result = $Instagram->people->search($query);
-                if (isset($search_result->users)) {
-                    foreach ($search_result->users as $r) {
+                if ($search_result->isOk()) {
+                    foreach ($search_result->getUsers() as $r) {
                         $this->resp->items[] = [
-                            "value" => $r->username,
+                            "value" => $r->getUsername(),
                             "data" => [
-                                "sub" => $r->full_name,
-                                "id" => $r->pk
+                                "sub" => $r->getFullName(),
+                                "id" => $r->getPk()
                             ]
                         ];
                     }
