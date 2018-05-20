@@ -84,9 +84,11 @@ class LogModel extends \DataEntry
     		"user_id" => 0,
     		"account_id" => 0,
             "status" => "unknown",
-    		"media_code" => "",
+    		"original_media_code" => "",
     		"data" => "{}",
     		"date" => date("Y-m-d H:i:s"),
+            "is_removable" => 0,
+            "remove_scheduled" => date("Y-m-d H:i:s"),
             "is_deleted" => 0,
             "remove_date" => date("Y-m-d H:i:s")
     	);
@@ -115,9 +117,11 @@ class LogModel extends \DataEntry
 	    		"user_id" => $this->get("user_id"),
 	    		"account_id" => $this->get("account_id"),
                 "status" => $this->get("status"),
-                "media_code" => $this->get("media_code"),
+                "original_media_code" => $this->get("original_media_code"),
 	    		"data" => $this->get("data"),
                 "date" => $this->get("date"),
+                "is_removable" => $this->get("is_removable"),
+                "remove_scheduled" => $this->get("remove_scheduled"),
                 "is_deleted" => $this->get("is_deleted"),
 	    		"remove_date" => $this->get("remove_date")
 	    	));
@@ -144,9 +148,11 @@ class LogModel extends \DataEntry
 	    		"user_id" => $this->get("user_id"),
 	    		"account_id" => $this->get("account_id"),
                 "status" => $this->get("status"),
-	    		"media_code" => $this->get("media_code"),
+	    		"original_media_code" => $this->get("original_media_code"),
 	    		"data" => $this->get("data"),
 	    		"date" => $this->get("date"),
+                "is_removable" => $this->get("is_removable"),
+                "remove_scheduled" => $this->get("remove_scheduled"),
                 "is_deleted" => $this->get("is_deleted"),
                 "remove_date" => $this->get("remove_date")
 	    	));

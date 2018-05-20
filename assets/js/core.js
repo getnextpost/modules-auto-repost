@@ -32,6 +32,7 @@ AutoRepost.ScheduleForm = function()
         type: "GET",
         dataType: "jsonp",
         minChars: 2,
+        deferRequestBy: 200,
         appendTo: $form,
         forceFixPosition: true,
         paramName: "q",
@@ -111,9 +112,6 @@ AutoRepost.ScheduleForm = function()
     $form.find(":input[name='type']").on("change", function() {
         var type = $form.find(":input[name='type']:checked").val();
 
-        $form.find(".tag").addClass("none");
-        $form.find(".tag[data-type='"+type+"']").removeClass('none');
-
         $searchinp.autocomplete('setOptions', {
             params: {
                 action: "search",
@@ -127,7 +125,8 @@ AutoRepost.ScheduleForm = function()
         }, 200)
     });
 
-    // Remove tags
+
+    // Remove target
     $form.on("click", ".tag .remove", function() {
         var $tag = $(this).parents(".tag");
 
@@ -137,6 +136,37 @@ AutoRepost.ScheduleForm = function()
         }
 
         $tag.remove();
+    });
+
+
+    // Daily pause
+    $form.find(":input[name='daily-pause']").on("change", function() {
+        if ($(this).is(":checked")) {
+            $form.find(".js-daily-pause-range").css("opacity", "1");
+            $form.find(".js-daily-pause-range").find(":input").prop("disabled", false);
+        } else {
+            $form.find(".js-daily-pause-range").css("opacity", "0.25");
+            $form.find(".js-daily-pause-range").find(":input").prop("disabled", true);
+        }
+    }).trigger("change");
+
+
+    // Caption input
+    // Emoji
+    var emoji = $form.find(".arp-caption-input").emojioneArea({
+        saveEmojisAs      : "unicode", // unicode | shortname | image
+        imageType         : "svg", // Default image type used by internal CDN
+        pickerPosition: 'bottom',
+        buttonTitle: __("Use the TAB key to insert emoji faster")
+    });
+
+    // Emoji area input filter
+    emoji[0].emojioneArea.on("drop", function(obj, event) {
+        event.preventDefault();
+    });
+
+    emoji[0].emojioneArea.on("paste keyup input emojibtn.click", function() {
+        $form.find(":input[name='new-comment-input']").val(emoji[0].emojioneArea.getText());
     });
 
 
@@ -162,8 +192,12 @@ AutoRepost.ScheduleForm = function()
             data: {
                 action: "save",
                 target: JSON.stringify(target),
+                caption: emoji[0].emojioneArea.getText(),
                 speed: $form.find(":input[name='speed']").val(),
                 remove_delay: $form.find(":input[name='remove-delay']").val(),
+                daily_pause: $form.find(":input[name='daily-pause']").is(":checked") ? 1 : 0,
+                daily_pause_from: $form.find(":input[name='daily-pause-from']").val(),
+                daily_pause_to: $form.find(":input[name='daily-pause-to']").val(),
                 is_active: $form.find(":input[name='is_active']").val(),
             },
             error: function() {

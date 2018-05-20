@@ -15,6 +15,7 @@
 
         <link rel="stylesheet" type="text/css" href="<?= APPURL."/assets/css/plugins.css?v=".VERSION ?>">
         <link rel="stylesheet" type="text/css" href="<?= APPURL."/assets/css/core.css?v=".VERSION ?>">
+        <link rel="stylesheet" type="text/css" href="<?= PLUGINS_URL."/".$idname."/assets/css/core.css?v=41".VERSION ?>">
 
         <title><?= htmlchars($Account->get("username")) ?></title>
     </head>
@@ -38,7 +39,7 @@
         <script type="text/javascript" src="<?= APPURL."/assets/js/plugins.js?v=".VERSION ?>"></script>
         <?php require_once(APPPATH.'/inc/js-locale.inc.php'); ?>
         <script type="text/javascript" src="<?= APPURL."/assets/js/core.js?v=".VERSION ?>"></script>
-        <script type="text/javascript" src="<?= PLUGINS_URL."/".$idname."/assets/js/core.js?v=".VERSION ?>"></script>
+        <script type="text/javascript" src="<?= PLUGINS_URL."/".$idname."/assets/js/core.js?v=41".VERSION ?>"></script>
         <script type="text/javascript" charset="utf-8">
             $(function(){
                 AutoRepost.Index();
