@@ -100,7 +100,7 @@
                             </div>
 
                             <ul class="field-tips">
-                                <li><?= __("These values indicates maximum amount of the requests per hour. They are not exact values. Depending on the server overload and delays between the requests, actual number of the requests might be less than these values.") ?></li>
+                                <li><?= __("These values indicates maximum amount of the requests per day. They are not exact values. Depending on the server overload and delays between the requests, actual number of the requests might be less than these values.") ?></li>
                                 <li><?= __("High speeds might be risky") ?></li>
                                 <li><?= __("Developers are not responsible for any issues related to the Instagram accounts.") ?></li>
                             </ul>

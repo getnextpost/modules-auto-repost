@@ -249,8 +249,8 @@ msgstr[0] "%s request/day"
 msgstr[1] "%s requests/day"
 
 #: 
-msgid "These values indicates maximum amount of the requests per hour. They are not exact values. Depending on the server overload and delays between the requests, actual number of the requests might be less than these values."
-msgstr "These values indicates maximum amount of the requests per hour. They are not exact values. Depending on the server overload and delays between the requests, actual number of the requests might be less than these values."
+msgid "These values indicates maximum amount of the requests per day. They are not exact values. Depending on the server overload and delays between the requests, actual number of the requests might be less than these values."
+msgstr "These values indicates maximum amount of the requests per day. They are not exact values. Depending on the server overload and delays between the requests, actual number of the requests might be less than these values."
 
 #: 
 msgid "High speeds might be risky"
