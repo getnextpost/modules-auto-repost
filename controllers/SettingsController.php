@@ -72,8 +72,8 @@ class SettingsController extends \Controller
                 $speeds[$key] = 1;
             }
 
-            if ($value > 60) {
-                $speeds[$key] = 60;
+            if ($value > 72) {
+                $speeds[$key] = 72;
             }
         }
 
